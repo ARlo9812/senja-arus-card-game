@@ -177,6 +177,28 @@
   .riv .face{ font-size:24px; }
   .riv.done{ border-color:var(--gold); background:rgba(120,72,0,.75); }
   .riv.now{ border-color:#fff; box-shadow:0 0 0 3px var(--coral); }
+
+  /* ---------- v2: powers, forecast, streak, relics, roster ---------- */
+  .card .power{ font-size:10.5px; font-weight:900; letter-spacing:.04em; background:rgba(20,33,61,.1); border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  #forecast{ display:flex; gap:8px; justify-content:center; margin-top:9px; }
+  #forecast .fc{ font-size:12px; font-weight:900; padding:4px 12px; border-radius:999px; background:rgba(255,248,236,.16); border:1.5px solid rgba(255,248,236,.55); }
+  #forecast .fc.now{ background:var(--gold); color:#3a2403; border-color:#fff; }
+  .streak{ font-size:13px; font-weight:900; color:#ffd166; letter-spacing:.08em; }
+  .powerline{ font-size:12px; font-weight:800; color:#fda4af; letter-spacing:.03em; margin-top:2px; }
+  .roster{ display:flex; gap:6px; margin-top:8px; }
+  .roster .riv{ width:66px; }
+  #relic{ align-items:center; justify-content:center; text-align:center; gap:14px; }
+  #relic h2{ font-size:56px; font-weight:900; text-shadow:0 6px 0 rgba(20,33,61,.5),0 14px 30px rgba(0,0,0,.5); }
+  #relic .story{ font-size:20px; font-weight:700; text-shadow:0 3px 10px rgba(0,0,0,.6); }
+  .relics{ display:flex; gap:16px; }
+  .relic-card{ width:260px; text-align:left; border-radius:20px; padding:20px; color:var(--paper);
+    background:linear-gradient(165deg,rgba(120,72,0,.92),rgba(43,16,85,.92));
+    border:3px solid var(--gold); box-shadow:0 18px 36px rgba(0,0,0,.5); transition:transform .12s; }
+  .relic-card:hover{ transform:translateY(-6px) scale(1.02); }
+  .relic-card .ricon{ font-size:52px; }
+  .relic-card h3{ font-size:22px; color:#ffd166; margin:6px 0 4px; }
+  .relic-card p{ font-size:14.5px; line-height:1.5; font-weight:600; }
+  .relic-card .rtag{ font-size:11px; font-weight:900; letter-spacing:.2em; opacity:.85; }
 </style>
 </head>
 <body>
@@ -190,24 +212,26 @@
     <p class="twist">Every card you play <b>flips the tide</b> — on a rising tide the high card wins,
       on a falling tide the <b>low card wins</b>. Time it right and a humble <b>2 sinks a King</b>.</p>
     <div class="chips">
-      <div class="chip"><span>48</span>cards · 4 suits</div>
-      <div class="chip"><span>12</span>harbor rivals</div>
-      <div class="chip"><span>3</span>modes · medals</div>
+      <div class="chip"><span>48</span>cards · 4 suit powers</div>
+      <div class="chip"><span>12</span>rivals · 12 powers</div>
+      <div class="chip"><span>18</span>relics · 3 modes</div>
     </div>
     <div class="modes">
       <button class="mode" data-mode="campaign"><h3>⚓ Campaign</h3>
-        <p>Climb all 12 harbor rivals, from the dock cat to the Tide Queen. Trump suit changes every duel.</p></button>
+        <p>Climb 12 harbor rivals, each with its own power. Win, then draft 1 of 3 relics from a pool of 18.</p></button>
       <button class="mode" data-mode="quick"><h3>⚡ Quick Duel</h3>
-        <p>One duel against a rival near your level. Perfect for learning to ride the flip.</p></button>
+        <p>One duel against a rival near your level. Chain wins into a combo streak for bonus damage.</p></button>
       <button class="mode" data-mode="extreme"><h3>🌊 Arus Ekstrem</h3>
-        <p>The tide flips <i>and</i> the trump suit rotates every trick. Only tide-readers survive.</p></button>
+        <p>The tide flips <i>and</i> trump rotates every trick. Read the 3-step tide forecast or sink.</p></button>
     </div>
     <div class="howto">
-      <div>▲ <b>Arus Naik</b> high card wins</div>
-      <div>▼ <b>Arus Surut</b> low card wins</div>
-      <div>⚓ <b>Anchor</b> locks the tide</div>
+      <div>🔥 <b>Bara</b> burns +2</div>
+      <div>🍃 <b>Daun</b> heals 2</div>
+      <div>⚡ <b>Petir</b> combo +2</div>
+      <div>🌊 <b>Ombak</b> recharges ⚓</div>
       <div>⌨ keys <b>1–5</b> play a card</div>
     </div>
+    <div class="roster" id="roster"></div>
   </section>
 
   <!-- BATTLE -->
@@ -218,6 +242,7 @@
         <div>
           <div class="who" id="oppName">Rival</div>
           <div class="sub" id="oppSub">RIVAL 1 / 12</div>
+          <div class="powerline" id="oppPower"></div>
           <div class="hpbar"><div class="hpfill" id="oppHpFill"></div></div>
         </div>
         <div class="hpnum" id="oppHpNum">20</div>
@@ -226,6 +251,7 @@
         <div class="lbl">TRICKS WON</div>
         <div class="big" id="trickScore">0 — 0</div>
         <div class="lbl" id="trumpLbl">TRUMP 🌊 OMBAK +3</div>
+        <div class="streak" id="streakLbl"></div>
       </div>
       <div class="fighter">
         <div class="avatar">🧭</div>
@@ -246,6 +272,7 @@
           <div class="tname" id="tideName">▲ ARUS NAIK</div>
           <div class="trule" id="tideRule">Rising tide — the HIGHER card wins this trick</div>
           <div class="tnext" id="tideNext">after this trick the tide FLIPS ▼</div>
+          <div id="forecast"></div>
         </div>
         <div class="slot empty" id="mySlot"></div>
       </div>
@@ -279,6 +306,15 @@
       <button class="btn ghost" id="homeBtn">Title screen</button>
     </div>
   </section>
+
+  <!-- RELIC DRAFT -->
+  <section id="relic" class="screen">
+    <div class="kicker">THE HARBOR OFFERS ITS TREASURE</div>
+    <h2>Draft a relic</h2>
+    <p class="story">Choose <b>1 of 3</b> — it sails with you for the rest of the campaign. 18 relics in the pool.</p>
+    <div class="relics" id="relicChoices"></div>
+    <div class="howto"><div id="relicOwned">No relics yet</div></div>
+  </section>
 </div>
 
 <script>
@@ -287,24 +323,45 @@
    Twist: after every trick the tide flips. Rising tide = high card wins,
    falling tide = low card wins, so timing beats raw strength. */
 const SUITS = [
-  { id:"ombak", name:"Ombak", icon:"🌊" },
-  { id:"bara",  name:"Bara",  icon:"🔥" },
-  { id:"daun",  name:"Daun",  icon:"🍃" },
-  { id:"petir", name:"Petir", icon:"⚡" },
+  { id:"ombak", name:"Ombak", icon:"🌊", power:"⚓ +1 anchor" },
+  { id:"bara",  name:"Bara",  icon:"🔥", power:"🔥 burn +2" },
+  { id:"daun",  name:"Daun",  icon:"🍃", power:"🍃 heal 2" },
+  { id:"petir", name:"Petir", icon:"⚡", power:"⚡ combo +2" },
+];
+/* 18 draftable relics: win a campaign duel, pick 1 of 3, keep it all run. */
+const RELICS = [
+  { icon:"🧲", name:"Lodestone Compass", text:"+4 max hull every duel.", fx:"hull" },
+  { icon:"⚓", name:"Twin Anchors", text:"Start each duel with +1 anchor.", fx:"anchor" },
+  { icon:"👑", name:"Drowned Crown", text:"Trump suit counts +4 instead of +3.", fx:"trump" },
+  { icon:"🔥", name:"Ember Lantern", text:"Bara burn deals +2 more.", fx:"burn" },
+  { icon:"🍃", name:"Mangrove Heart", text:"Daun heals 2 more.", fx:"heal" },
+  { icon:"⚡", name:"Storm Bottle", text:"Combo streak bonus is doubled.", fx:"combo" },
+  { icon:"🌊", name:"Moon Chart", text:"Ombak wins also redraw your worst card.", fx:"chart" },
+  { icon:"🪙", name:"Smuggler's Coin", text:"+1 redraw every duel.", fx:"redraw" },
+  { icon:"🦀", name:"Coral Plating", text:"Take 1 less damage from every lost trick.", fx:"armor" },
+  { icon:"🐚", name:"Echo Shell", text:"Ties heal you 2 instead of hurting.", fx:"tie" },
+  { icon:"🗡️", name:"Harpoon of Dawn", text:"Winning by 6+ deals +3 bonus damage.", fx:"harpoon" },
+  { icon:"🧭", name:"True North", text:"Your first lost trick each duel deals no damage.", fx:"north" },
+  { icon:"🏮", name:"Festival Lantern", text:"Start every duel on a falling tide — low cards hunt first.", fx:"surut" },
+  { icon:"🪸", name:"Reef Garden", text:"Heal 1 after every trick you win.", fx:"reef" },
+  { icon:"🎣", name:"Silver Hook", text:"Rival's committed card is capped at 10.", fx:"hook" },
+  { icon:"🌙", name:"Moonwater Flask", text:"+2 hull and +1 anchor every duel.", fx:"flask" },
+  { icon:"🐉", name:"Dragon Scale", text:"Petir wins deal +2 and keep your streak alive on ties.", fx:"dragon" },
+  { icon:"👁️", name:"Tide Oracle", text:"Forecast shows 5 tides instead of 3.", fx:"oracle" },
 ];
 const RIVALS = [
-  { name:"Kucing Dermaga", face:"🐱", hp:16, skill:.15, quip:"the dock cat" },
-  { name:"Nelayan Bimo",   face:"🎣", hp:18, skill:.25, quip:"nets before dawn" },
-  { name:"Sari Penjual Ikan", face:"🐟", hp:19, skill:.32, quip:"haggling champion" },
-  { name:"Kapten Rudi",    face:"🦜", hp:20, skill:.40, quip:"one parrot, no mercy" },
-  { name:"Mak Lampir Laut",face:"🦑", hp:21, skill:.48, quip:"keeper of the lighthouse" },
-  { name:"Bajak Senja",    face:"🏴‍☠️", hp:22, skill:.55, quip:"sails only at dusk" },
-  { name:"Dewi Ombak",     face:"🧜‍♀️", hp:23, skill:.62, quip:"half tide, half trouble" },
-  { name:"Raja Karang",    face:"🦀", hp:24, skill:.68, quip:"armor of old coral" },
-  { name:"Naga Muara",     face:"🐉", hp:25, skill:.74, quip:"the estuary dragon" },
-  { name:"Hantu Pelabuhan",face:"👻", hp:26, skill:.80, quip:"still waiting for his ship" },
-  { name:"Laksamana Bulan",face:"🌙", hp:27, skill:.86, quip:"reads the moon like a chart" },
-  { name:"Ratu Pasang",    face:"👑", hp:30, skill:.92, quip:"the Tide Queen herself" },
+  { name:"Kucing Dermaga", face:"🐱", hp:16, skill:.15, quip:"the dock cat", power:"Nine Lives: survives the first sinking blow at 1 hull" },
+  { name:"Nelayan Bimo",   face:"🎣", hp:18, skill:.25, quip:"nets before dawn", power:"Full Net: redraws his card once if it is weak" },
+  { name:"Sari Penjual Ikan", face:"🐟", hp:19, skill:.32, quip:"haggling champion", power:"Hard Bargain: ties damage only you" },
+  { name:"Kapten Rudi",    face:"🦜", hp:20, skill:.40, quip:"one parrot, no mercy", power:"Parrot Mimic: copies your last winning suit as trump" },
+  { name:"Mak Lampir Laut",face:"🦑", hp:21, skill:.48, quip:"keeper of the lighthouse", power:"Lighthouse Glare: your WIN tags hide every other trick" },
+  { name:"Bajak Senja",    face:"🏴‍☠️", hp:22, skill:.55, quip:"sails only at dusk", power:"Dusk Raider: +1 damage on a falling tide" },
+  { name:"Dewi Ombak",     face:"🧜‍♀️", hp:23, skill:.62, quip:"half tide, half trouble", power:"Half Tide: anchors do not stop her flip" },
+  { name:"Raja Karang",    face:"🦀", hp:24, skill:.68, quip:"armor of old coral", power:"Coral Armor: takes 1 less damage per trick" },
+  { name:"Naga Muara",     face:"🐉", hp:25, skill:.74, quip:"the estuary dragon", power:"Dragon Breath: Bara wins burn you for 2" },
+  { name:"Hantu Pelabuhan",face:"👻", hp:26, skill:.80, quip:"still waiting for his ship", power:"Ghost Ship: first trick damage against him is halved" },
+  { name:"Laksamana Bulan",face:"🌙", hp:27, skill:.86, quip:"reads the moon like a chart", power:"Moon Reader: always commits his best card" },
+  { name:"Ratu Pasang",    face:"👑", hp:30, skill:.92, quip:"the Tide Queen herself", power:"Tide Queen: flips trump to her suit every 3 tricks" },
 ];
 const $ = id => document.getElementById(id);
 let seed = 20261218;
@@ -318,7 +375,8 @@ function freshDeck(){
   return shuffle(d);
 }
 function suitOf(c){ return SUITS.find(s => s.id === c.suit); }
-function eff(c){ return c.v + (c.suit === G.trump ? 3 : 0); }
+function hasRelic(fx){ return !!(G && G.relics && G.relics.includes(fx)); }
+function eff(c){ return c.v + (c.suit === G.trump ? (hasRelic("trump") ? 4 : 3) : 0); }
 function beats(mine, theirs){ // under the current tide
   const a = eff(mine), b = eff(theirs);
   return G.tide === "naik" ? a > b : a < b;
@@ -331,6 +389,7 @@ function cardHTML(c, opts = {}){
     <div class="val s-${c.suit}">${c.v}</div>
     <div class="suit">${s.icon}</div>
     <div class="sname">${s.name}${trump ? " · trump" : ""}</div>
+    <div class="power">${s.power}</div>
     <div class="corner br s-${c.suit}">${c.v}</div>
     ${opts.key ? `<div class="key">${opts.key}</div>` : ""}
     ${opts.win ? `<div class="wintag">✓ WINS NOW</div>` : ""}
@@ -356,14 +415,18 @@ function beep(freq, ms){
 function startDuel(mode, rivalIdx){
   seed = (Date.now() % 2147483647) || 7;
   const rival = RIVALS[rivalIdx];
+  const owned = (progress().relics || []).map(i => RELICS[i].fx);
+  const maxHull = 24 + (owned.includes("hull") ? 4 : 0) + (owned.includes("flask") ? 2 : 0);
   G = {
-    mode, rivalIdx, rival,
+    mode, rivalIdx, rival, relics: owned,
     deck: freshDeck(), hand: [], oppHandCount: 5,
-    myHp: 24, myMax: 24, oppHp: rival.hp, oppMax: rival.hp,
-    tide: "naik", trump: SUITS[rivalIdx % 4].id,
+    myHp: maxHull, myMax: maxHull, oppHp: rival.hp, oppMax: rival.hp,
+    tide: owned.includes("surut") ? "surut" : "naik", trump: SUITS[rivalIdx % 4].id,
     oppCard: null, myCard: null, busy: false,
-    anchors: 2, anchorArmed: false, redraws: 1,
+    anchors: 2 + (owned.includes("anchor") ? 1 : 0) + (owned.includes("flask") ? 1 : 0),
+    anchorArmed: false, redraws: 1 + (owned.includes("redraw") ? 1 : 0),
     tricksWon: 0, tricksLost: 0, bestSink: null, trickNo: 0,
+    streak: 0, bestStreak: 0, northUsed: false, ghostUsed: false, nineUsed: false,
   };
   for (let i=0;i<5;i++) G.hand.push(G.deck.pop());
   oppCommit();
@@ -376,7 +439,9 @@ function oppCommit(){
   const pool = [];
   for (let i=0;i<5;i++) pool.push(G.deck.pop());
   pool.sort((a,b) => G.tide === "naik" ? eff(b)-eff(a) : eff(a)-eff(b));
-  const pick = rnd() < G.rival.skill ? pool[0] : pool[Math.floor(rnd()*pool.length)];
+  let pick = (G.rivalIdx === 10 || rnd() < G.rival.skill) ? pool[0] : pool[Math.floor(rnd()*pool.length)];
+  if (G.rivalIdx === 1 && pick !== pool[0]) pick = pool[0]; // Full Net
+  if (hasRelic("hook") && pick.v > 10) pick = pool.find(c => c.v <= 10) || pick;
   G.oppCard = pick;
   G.deck.push(...pool.filter(c => c !== pick));
   shuffle(G.deck);
@@ -388,6 +453,8 @@ function render(){
   $("oppFace").textContent = r.face;
   $("oppName").textContent = r.name;
   $("oppSub").textContent = `RIVAL ${G.rivalIdx+1} / 12 · ${r.quip.toUpperCase()}`;
+  $("oppPower").textContent = "✦ " + (r.power || "");
+  $("streakLbl").textContent = G.streak >= 2 ? `🔥 COMBO ×${G.streak} (+${Math.min(3, G.streak - 1)} dmg)` : "";
   $("modeLbl").textContent = G.mode === "extreme" ? "ARUS EKSTREM" : G.mode === "quick" ? "QUICK DUEL" : "CAMPAIGN";
   $("trickScore").textContent = `${G.tricksWon} — ${G.tricksLost}`;
   const ts = SUITS.find(s => s.id === G.trump);
@@ -413,8 +480,17 @@ function render(){
   $("tideNext").textContent = G.anchorArmed
     ? "⚓ ANCHORED — the tide will NOT flip"
     : `after this trick the tide FLIPS ${naik ? "▼" : "▲"}`;
+  { // tide forecast: now + the next flips, so you can plan two tricks ahead
+    const n = hasRelic("oracle") ? 5 : 3, fc = [];
+    let t = G.tide;
+    for (let i = 0; i < n; i++){
+      fc.push(`<span class="fc ${i === 0 ? "now" : ""}">${i === 0 ? "NOW " : "+" + i + " "}${t === "naik" ? "▲ NAIK high" : "▼ SURUT low"}</span>`);
+      if (!(i === 0 && G.anchorArmed)) t = t === "naik" ? "surut" : "naik";
+    }
+    $("forecast").innerHTML = fc.join("");
+  }
   $("hand").innerHTML = G.hand.map((c,i) =>
-    cardHTML(c, { key:i+1, win: G.oppCard && beats(c, G.oppCard), attrs:`data-i="${i}" role="button" aria-label="play ${c.v} of ${suitOf(c).name}"` })
+    cardHTML(c, { key:i+1, win: G.oppCard && beats(c, G.oppCard) && !(G.rivalIdx === 4 && G.trickNo % 2 === 1), attrs:`data-i="${i}" role="button" aria-label="play ${c.v} of ${suitOf(c).name}"` })
   ).join("");
   for (const el of $("hand").children) el.addEventListener("click", () => playCard(+el.dataset.i));
   $("anchorBtn").textContent = `⚓ Anchor tide (${G.anchors})`;
@@ -433,22 +509,42 @@ function playCard(i){
   const a = eff(mine), b = eff(G.oppCard);
   const iWin = beats(mine, G.oppCard), tie = a === b;
   const diff = Math.abs(a - b);
-  let dmg = 2 + Math.floor(diff / 3);
+  let dmg = 2 + Math.floor(diff / 3), fx = "";
   if (tie){
-    G.myHp -= 1; G.oppHp -= 1;
-    log(`<b>${a} meets ${b}</b> — the waves cancel out. Both hulls take 1.`);
+    if (hasRelic("tie")){ G.myHp = Math.min(G.myMax, G.myHp + 2); fx = " 🐚 Echo Shell heals you 2."; }
+    else if (G.rivalIdx === 2){ G.myHp -= 1; fx = " Hard Bargain: the tie hurts only you."; }
+    else { G.myHp -= 1; G.oppHp -= 1; }
+    if (!hasRelic("dragon")) G.streak = 0;
+    log(`<b>${a} meets ${b}</b> — the waves cancel out.${fx}`);
     beep(220, 220);
   } else if (iWin){
+    G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    const combo = Math.min(3, G.streak - 1) * (hasRelic("combo") ? 2 : 1);
+    dmg += combo;
+    if (mine.suit === "bara"){ const burn = 2 + (hasRelic("burn") ? 2 : 0); dmg += burn; fx += ` 🔥 Bara burns +${burn}.`; }
+    if (mine.suit === "petir"){ dmg += 2 + (hasRelic("dragon") ? 2 : 0); fx += " ⚡ Petir strikes +2."; }
+    if (mine.suit === "daun"){ const heal = 2 + (hasRelic("heal") ? 2 : 0); G.myHp = Math.min(G.myMax, G.myHp + heal); fx += ` 🍃 Daun heals ${heal}.`; }
+    if (mine.suit === "ombak"){ G.anchors++; fx += " 🌊 Ombak recharges ⚓ +1."; }
+    if (hasRelic("harpoon") && diff >= 6){ dmg += 3; fx += " 🗡️ Harpoon +3."; }
+    if (hasRelic("reef")) G.myHp = Math.min(G.myMax, G.myHp + 1);
+    if (G.rivalIdx === 7) dmg = Math.max(1, dmg - 1); // Coral Armor
+    if (G.rivalIdx === 9 && !G.ghostUsed){ dmg = Math.ceil(dmg / 2); G.ghostUsed = true; fx += " Ghost Ship halves it."; }
+    if (G.rivalIdx === 8 && G.oppCard.suit === "bara"){ G.myHp -= 2; fx += " 🐉 Dragon Breath burns you 2."; }
     G.oppHp -= dmg; G.tricksWon++;
+    if (G.rivalIdx === 0 && G.oppHp <= 0 && !G.nineUsed){ G.oppHp = 1; G.nineUsed = true; fx += " 🐱 Nine Lives — the cat survives at 1!"; }
     if (G.tide === "surut" && (!G.bestSink || diff > G.bestSink.diff))
       G.bestSink = { mine: mine.v, theirs: G.oppCard.v, diff };
     log(`Your <b>${mine.v} ${suitOf(mine).icon}</b> ${G.tide === "surut" ? "slips under" : "crests over"} ` +
-        `<b>${G.oppCard.v} ${suitOf(G.oppCard).icon}</b> — ${dmg} damage to ${G.rival.name}!`);
+        `<b>${G.oppCard.v} ${suitOf(G.oppCard).icon}</b> — ${dmg} damage${combo ? ` (combo +${combo})` : ""} to ${G.rival.name}!${fx}`);
     beep(660, 180); setTimeout(() => beep(880, 200), 120);
   } else {
+    G.streak = 0;
+    if (G.rivalIdx === 5 && G.tide === "surut") dmg += 1; // Dusk Raider
+    if (hasRelic("armor")) dmg = Math.max(1, dmg - 1);
+    if (hasRelic("north") && !G.northUsed){ dmg = 0; G.northUsed = true; fx = " 🧭 True North negates it."; }
     G.myHp -= dmg; G.tricksLost++;
     log(`<b>${G.oppCard.v} ${suitOf(G.oppCard).icon}</b> rides the ${G.tide === "naik" ? "rising" : "falling"} tide ` +
-        `past your <b>${mine.v}</b> — you take ${dmg}.`);
+        `past your <b>${mine.v}</b> — you take ${dmg}.${fx}`);
     beep(180, 260);
   }
   render();
@@ -456,12 +552,14 @@ function playCard(i){
     if (G.oppHp <= 0) return endDuel(true);
     if (G.myHp <= 0) return endDuel(false);
     // THE TWIST: the tide flips after every trick (unless anchored).
-    if (G.anchorArmed){ G.anchorArmed = false; }
-    else G.tide = G.tide === "naik" ? "surut" : "naik";
+    if (G.anchorArmed && G.rivalIdx !== 6){ G.anchorArmed = false; }
+    else { G.anchorArmed = false; G.tide = G.tide === "naik" ? "surut" : "naik"; }
     if (G.mode === "extreme"){
       const idx = SUITS.findIndex(s => s.id === G.trump);
       G.trump = SUITS[(idx + 1) % 4].id;
     }
+    if (G.rivalIdx === 3 && iWin) G.trump = mine.suit; // Parrot Mimic
+    if (G.rivalIdx === 11 && G.trickNo % 3 === 0) G.trump = G.oppCard.suit; // Tide Queen
     if (G.deck.length < 8) G.deck = freshDeck();
     while (G.hand.length < 5) G.hand.push(G.deck.pop());
     G.myCard = null;
@@ -532,7 +630,27 @@ $("redrawBtn").addEventListener("click", () => {
 $("quitBtn").addEventListener("click", () => show("title"));
 $("homeBtn").addEventListener("click", () => show("title"));
 $("againBtn").addEventListener("click", () => startDuel(G.mode, G.rivalIdx));
-$("nextBtn").addEventListener("click", () => startDuel(G.mode, Math.min(11, G.rivalIdx + 1)));
+function showRelicDraft(){
+  const p = progress(), ownedIdx = p.relics || [];
+  const pool = RELICS.map((r,i) => i).filter(i => !ownedIdx.includes(i));
+  shuffle(pool);
+  const choices = pool.slice(0, 3);
+  $("relicOwned").textContent = ownedIdx.length
+    ? "Your relics: " + ownedIdx.map(i => RELICS[i].icon + " " + RELICS[i].name).join(" · ")
+    : "No relics yet — this is your first";
+  $("relicChoices").innerHTML = choices.map(i =>
+    `<button class="relic-card" data-relic="${i}"><div class="rtag">RELIC ${i+1} / 18</div>
+     <div class="ricon">${RELICS[i].icon}</div><h3>${RELICS[i].name}</h3><p>${RELICS[i].text}</p></button>`).join("");
+  for (const el of $("relicChoices").children) el.addEventListener("click", () => {
+    const q = progress(); q.relics = [...(q.relics || []), +el.dataset.relic]; saveProgress(q);
+    startDuel(G.mode, Math.min(11, G.rivalIdx + 1));
+  });
+  show("relic");
+}
+$("nextBtn").addEventListener("click", () => {
+  if (G.mode === "campaign") showRelicDraft();
+  else startDuel(G.mode, Math.min(11, G.rivalIdx + 1));
+});
 document.addEventListener("keydown", e => {
   if (!$("battle").classList.contains("on")) return;
   if (e.key >= "1" && e.key <= "5") playCard(+e.key - 1);
@@ -541,9 +659,11 @@ document.addEventListener("keydown", e => {
 });
 
 /* title fan: a 2, a trump 9 and a King — the whole game in three cards */
-G = { trump: "ombak", tide: "surut" };
+G = { trump: "ombak", tide: "surut", relics: [] };
 $("fan").innerHTML =
   cardHTML({ suit:"daun", v:2 }) + cardHTML({ suit:"ombak", v:9 }) + cardHTML({ suit:"bara", v:12 });
+$("roster").innerHTML = RIVALS.map((r,i) =>
+  `<div class="riv" title="${r.power}"><div class="face">${r.face}</div>${i+1}. ${r.name.split(" ")[0]}</div>`).join("");
 
 /* deterministic screenshot states: ?shot=title|battle|win|loss */
 const shot = new URLSearchParams(location.search).get("shot");
@@ -554,13 +674,16 @@ if (shot === "battle" || shot === "win" || shot === "loss"){
   G.hand = [{suit:"daun",v:2},{suit:"ombak",v:9},{suit:"bara",v:12},{suit:"petir",v:5},{suit:"daun",v:7}];
   G.oppCard = { suit:"bara", v:11 };
   G.tide = "surut"; G.trump = "ombak";
-  G.myHp = 17; G.oppHp = 13; G.tricksWon = 4; G.tricksLost = 3; G.trickNo = 7;
-  log(`Falling tide: your little <b>2 🍃</b> can sink their <b>11 🔥</b>. That is the whole game.`);
+  G.myHp = 17; G.oppHp = 13; G.tricksWon = 4; G.tricksLost = 3; G.trickNo = 7; G.streak = 3;
+  log(`Falling tide: your little <b>2 🍃</b> can sink their <b>11 🔥</b> — combo ×3 armed. That is the whole game.`);
   render();
   if (shot === "win"){ G.myHp = 15; G.oppHp = 0; G.tricksWon = 7; G.tricksLost = 4;
     G.bestSink = { mine:2, theirs:11, diff:9 }; endDuel(true); }
   if (shot === "loss"){ G.myHp = 0; G.oppHp = 9; G.tricksWon = 3; G.tricksLost = 7;
     G.bestSink = { mine:3, theirs:10, diff:7 }; endDuel(false); }
+} else if (shot === "relic"){
+  startDuel("campaign", 6); seed = 777;
+  showRelicDraft();
 } else {
   show("title");
 }
