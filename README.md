@@ -13,14 +13,22 @@ timing beats raw strength, and a humble 2 can sink a King.
 
 ## How to play
 
-- **48 cards**, 4 suits (Ombak 🌊, Bara 🔥, Daun 🍃, Petir ⚡), values 1–12.
+- **48 cards**, 4 suits (Ombak 🌊, Bara 🔥, Daun 🍃, Petir ⚡), values 1–12,
+  each suit with a **power on every win**: Bara burns +2, Daun heals 2,
+  Petir strikes +2, Ombak recharges your ⚓ anchor.
 - **12 harbor rivals** in Campaign, from Kucing Dermaga to Ratu Pasang, the
-  Tide Queen; **3 modes** (Campaign, Quick Duel, Arus Ekstrem) and
-  bronze/silver/gold medals.
+  Tide Queen — **each with its own power** (Nine Lives, Coral Armor,
+  Parrot Mimic, Moon Reader…); **3 modes** (Campaign, Quick Duel,
+  Arus Ekstrem) and bronze/silver/gold medals.
+- Win a campaign duel and **draft 1 of 3 relics from a pool of 18**
+  (Lodestone Compass, Drowned Crown, Storm Bottle, Tide Oracle…) that
+  stack for the rest of the run.
 - The rival commits a card face-up; you answer from a hand of 5. Green
-  **WINS NOW** tags show which of your cards beat it under the current tide.
-- The **trump suit counts +3** — a blessing on a rising tide, a curse on a
-  falling one. In Arus Ekstrem the trump rotates every trick.
+  **WINS NOW** tags show which of your cards beat it under the current
+  tide, and a **3-step tide forecast** lets you plan two tricks ahead.
+- Chain wins into a **combo streak** for bonus damage. The **trump suit
+  counts +3** — a blessing on a rising tide, a curse on a falling one.
+  In Arus Ekstrem the trump rotates every trick.
 - **⚓ Anchor** (2 per duel) locks the tide so it does not flip; one free
   **redraw** per duel. Damage grows with the winning margin; first hull to
   zero sinks.
