@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENJA ARUS — every card flips the tide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --ink:#14213d; --paper:#fff8ec; --gold:#ffb703; --coral:#fb7185;
+    --sea:#0b3954; --sea2:#087e8b; --foam:#c9f2e4;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif; color:var(--paper);
+    background:
+      radial-gradient(900px 420px at 78% -8%, rgba(255,183,3,.85), rgba(255,183,3,0) 60%),
+      radial-gradient(700px 500px at 8% 110%, rgba(8,126,139,.9), rgba(8,126,139,0) 65%),
+      linear-gradient(180deg,#2b1055 0%,#7597de 34%,#f7a072 58%,#0b3954 59%,#062a3f 100%);
+    overflow:hidden;
+  }
+  body::after{ /* foam lines on the sea */
+    content:""; position:fixed; inset:59% 0 0 0; pointer-events:none; opacity:.35;
+    background:repeating-radial-gradient(ellipse 340px 26px at 20% 0, transparent 0 22px, rgba(201,242,228,.5) 23px 25px, transparent 26px 60px);
+  }
+  #app{ position:relative; z-index:1; height:100vh; max-width:1280px; margin:0 auto; padding:18px 26px; display:flex; flex-direction:column; }
+  .screen{ display:none; flex:1; min-height:0; flex-direction:column; }
+  .screen.on{ display:flex; }
+  button{ font:inherit; cursor:pointer; border:none; }
+  .btn{
+    background:linear-gradient(180deg,#ffd166,#ffb703); color:#3a2403; font-weight:800;
+    padding:12px 26px; border-radius:999px; box-shadow:0 6px 0 #b97e04,0 12px 24px rgba(0,0,0,.35);
+    letter-spacing:.04em; transition:transform .12s;
+  }
+  .btn:hover{ transform:translateY(-2px) scale(1.02); }
+  .btn.ghost{ background:rgba(255,248,236,.14); color:var(--paper); box-shadow:inset 0 0 0 2px rgba(255,248,236,.55); }
+  .btn.small{ padding:8px 18px; font-size:14px; }
+  .btn:disabled{ opacity:.45; cursor:default; transform:none; }
+
+  /* ---------- title ---------- */
+  #title{ align-items:center; text-align:center; justify-content:center; gap:10px; }
+  .kicker{ letter-spacing:.42em; font-weight:800; font-size:13px; color:var(--foam); text-shadow:0 2px 8px rgba(0,0,0,.5); }
+  h1.logo{
+    font-size:96px; line-height:.95; letter-spacing:.02em; font-weight:900;
+    background:linear-gradient(180deg,#fff8ec 20%,#ffd166 55%,#fb7185 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 6px 0 rgba(20,33,61,.55)) drop-shadow(0 14px 28px rgba(0,0,0,.45));
+  }
+  .twist{ font-size:24px; font-weight:700; max-width:880px; text-shadow:0 3px 10px rgba(0,0,0,.55); }
+  .twist b{ color:var(--gold); }
+  .chips{ display:flex; gap:12px; margin:6px 0 2px; }
+  .chip{
+    background:rgba(11,57,84,.72); border:2px solid rgba(201,242,228,.6); border-radius:16px;
+    padding:8px 20px; font-size:15px; font-weight:700; backdrop-filter:blur(3px);
+  }
+  .chip span{ font-size:26px; color:var(--gold); margin-right:6px; }
+  .modes{ display:flex; gap:14px; margin-top:8px; }
+  .mode{
+    width:252px; text-align:left; border-radius:18px; padding:14px 18px; color:var(--paper);
+    background:linear-gradient(160deg,rgba(43,16,85,.88),rgba(11,57,84,.88));
+    border:2px solid rgba(255,209,102,.65); box-shadow:0 14px 30px rgba(0,0,0,.4); transition:transform .12s;
+  }
+  .mode:hover{ transform:translateY(-4px); }
+  .mode h3{ font-size:19px; color:#ffd166; margin-bottom:4px; }
+  .mode p{ font-size:13.5px; line-height:1.45; opacity:.92; }
+  .howto{
+    margin-top:10px; display:flex; gap:22px; font-size:14.5px; font-weight:600;
+    background:rgba(6,42,63,.66); padding:10px 22px; border-radius:999px; border:1px solid rgba(201,242,228,.45);
+  }
+  .howto b{ color:var(--gold); }
+  .fan{ position:absolute; right:34px; top:64px; width:210px; height:270px; pointer-events:none; }
+  .fan .card{ position:absolute; left:44px; top:10px; }
+  .fan .card:nth-child(1){ transform:rotate(-16deg) translateX(-52px); }
+  .fan .card:nth-child(2){ transform:rotate(0deg) translateY(-14px); z-index:2; }
+  .fan .card:nth-child(3){ transform:rotate(16deg) translateX(52px); }
+
+  /* ---------- cards ---------- */
+  .card{
+    width:118px; height:166px; border-radius:14px; background:linear-gradient(165deg,#fffdf6,#ffedd0);
+    color:var(--ink); position:relative; flex:none;
+    box-shadow:0 10px 22px rgba(0,0,0,.45), inset 0 0 0 3px rgba(20,33,61,.12);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  }
+  .card .val{ font-size:52px; font-weight:900; line-height:1; }
+  .card .suit{ font-size:40px; line-height:1; }
+  .card .sname{ font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.75; white-space:nowrap; }
+  .card .corner{ position:absolute; top:7px; left:10px; font-size:17px; font-weight:900; }
+  .card .corner.br{ top:auto; left:auto; bottom:7px; right:10px; transform:rotate(180deg); }
+  .card.trump{ box-shadow:0 10px 22px rgba(0,0,0,.45), inset 0 0 0 4px var(--gold); }
+  .card .eff{
+    position:absolute; top:7px; right:8px; background:var(--sea); color:#fff; font-size:12px;
+    font-weight:800; border-radius:999px; padding:2px 8px;
+  }
+  .card .wintag{
+    position:absolute; bottom:-11px; left:50%; transform:translateX(-50%); white-space:nowrap;
+    background:#16a34a; color:#fff; font-size:12px; font-weight:900; letter-spacing:.08em;
+    border-radius:999px; padding:3px 12px; box-shadow:0 4px 10px rgba(0,0,0,.4);
+  }
+  .card.back{
+    background:repeating-linear-gradient(45deg,#0b3954 0 12px,#087e8b 12px 24px);
+    box-shadow:0 10px 22px rgba(0,0,0,.45), inset 0 0 0 5px #fff8ec;
+  }
+  .card.back .suit{ font-size:44px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .card.mini{ width:64px; height:90px; border-radius:9px; }
+  .card.mini .suit{ font-size:26px; }
+  .s-ombak{ color:#087e8b; } .s-bara{ color:#dc2626; } .s-daun{ color:#16a34a; } .s-petir{ color:#d97706; }
+
+  /* ---------- battle ---------- */
+  .hud{ display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  .fighter{
+    display:flex; align-items:center; gap:14px; background:rgba(6,42,63,.72);
+    border:2px solid rgba(201,242,228,.5); border-radius:18px; padding:10px 18px 10px 12px; min-width:380px;
+  }
+  .avatar{
+    width:62px; height:62px; border-radius:50%; font-size:36px; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#ffd166,#f77f00); box-shadow:inset 0 0 0 3px rgba(255,248,236,.8),0 6px 14px rgba(0,0,0,.4);
+  }
+  .fighter .who{ font-size:19px; font-weight:900; }
+  .fighter .sub{ font-size:12.5px; opacity:.85; font-weight:700; letter-spacing:.06em; }
+  .hpbar{ width:230px; height:16px; border-radius:999px; background:rgba(0,0,0,.5); margin-top:5px; overflow:hidden; box-shadow:inset 0 0 0 2px rgba(255,248,236,.35); }
+  .hpfill{ height:100%; border-radius:999px; background:linear-gradient(90deg,#22c55e,#a3e635); transition:width .5s; }
+  .hpfill.low{ background:linear-gradient(90deg,#dc2626,#fb7185); }
+  .hpnum{ font-size:22px; font-weight:900; color:var(--gold); }
+  .scorebox{
+    text-align:center; background:rgba(43,16,85,.8); border:2px solid rgba(255,209,102,.7);
+    border-radius:18px; padding:8px 22px; font-weight:800;
+  }
+  .scorebox .big{ font-size:26px; color:#ffd166; }
+  .scorebox .lbl{ font-size:11px; letter-spacing:.22em; opacity:.85; }
+  #table{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:0; }
+  .opp-hand{ display:flex; gap:8px; align-items:flex-end; }
+  .opp-hand .card.mini:nth-child(odd){ transform:rotate(-4deg); }
+  .opp-hand .card.mini:nth-child(even){ transform:rotate(4deg) translateY(-4px); }
+  .versus{ display:flex; align-items:center; gap:34px; }
+  .slot{ text-align:center; }
+  .slot .cap{ font-size:12px; font-weight:900; letter-spacing:.24em; margin-top:14px; text-shadow:0 2px 6px rgba(0,0,0,.6); }
+  .slot.empty .card{ background:rgba(255,248,236,.1); box-shadow:inset 0 0 0 3px dashed rgba(255,248,236,.55); color:rgba(255,248,236,.8); }
+  #tide{
+    text-align:center; border-radius:22px; padding:14px 30px; min-width:340px;
+    background:linear-gradient(160deg,rgba(8,126,139,.95),rgba(11,57,84,.95));
+    border:3px solid var(--foam); box-shadow:0 16px 34px rgba(0,0,0,.45);
+  }
+  #tide.surut{ background:linear-gradient(160deg,rgba(124,45,18,.95),rgba(67,20,7,.95)); border-color:#fdba74; }
+  #tide .tname{ font-size:34px; font-weight:900; letter-spacing:.04em; }
+  #tide .trule{ font-size:16px; font-weight:700; opacity:.95; }
+  #tide .tnext{ font-size:13px; margin-top:5px; background:rgba(0,0,0,.35); display:inline-block; padding:3px 14px; border-radius:999px; font-weight:800; }
+  #log{
+    min-height:34px; font-size:19px; font-weight:800; text-align:center; text-shadow:0 3px 8px rgba(0,0,0,.65);
+    background:rgba(6,42,63,.55); border-radius:999px; padding:6px 26px;
+  }
+  #log b{ color:var(--gold); }
+  #hand{ display:flex; gap:16px; justify-content:center; padding:14px 0 24px; }
+  #hand .card{ cursor:pointer; transition:transform .14s; }
+  #hand .card:hover{ transform:translateY(-18px) rotate(-1deg); }
+  #hand .card .key{
+    position:absolute; bottom:7px; left:9px; width:20px; height:20px; border-radius:6px;
+    background:rgba(20,33,61,.14); font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .actions{ display:flex; gap:12px; justify-content:center; align-items:center; padding-bottom:2px; }
+  .actions .hint{ font-size:13px; font-weight:700; opacity:.9; text-shadow:0 2px 6px rgba(0,0,0,.6); }
+  .btn.armed{ background:linear-gradient(180deg,#7dd3fc,#0284c7); color:#fff; box-shadow:0 6px 0 #075985,0 12px 24px rgba(0,0,0,.35); }
+
+  /* ---------- end ---------- */
+  #end{ align-items:center; justify-content:center; text-align:center; gap:12px; }
+  .medal{ font-size:110px; filter:drop-shadow(0 16px 30px rgba(0,0,0,.5)); line-height:1; }
+  #end h2{ font-size:68px; font-weight:900; text-shadow:0 6px 0 rgba(20,33,61,.5),0 14px 30px rgba(0,0,0,.5); }
+  #end .story{ font-size:21px; font-weight:700; max-width:820px; text-shadow:0 3px 10px rgba(0,0,0,.6); }
+  .stats{ display:flex; gap:14px; }
+  .stat{ background:rgba(6,42,63,.78); border:2px solid rgba(201,242,228,.55); border-radius:18px; padding:12px 26px; }
+  .stat .n{ font-size:34px; font-weight:900; color:var(--gold); }
+  .stat .l{ font-size:12px; font-weight:800; letter-spacing:.18em; opacity:.9; }
+  #rivals{ display:flex; gap:7px; margin-top:4px; }
+  .riv{
+    width:74px; padding:7px 2px; border-radius:12px; background:rgba(6,42,63,.7);
+    border:2px solid rgba(255,248,236,.3); font-size:11px; font-weight:800; text-align:center;
+  }
+  .riv .face{ font-size:24px; }
+  .riv.done{ border-color:var(--gold); background:rgba(120,72,0,.75); }
+  .riv.now{ border-color:#fff; box-shadow:0 0 0 3px var(--coral); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE -->
+  <section id="title" class="screen">
+    <div class="fan" id="fan"></div>
+    <div class="kicker">A DUEL OF THE DUSK TIDE</div>
+    <h1 class="logo">SENJA ARUS</h1>
+    <p class="twist">Every card you play <b>flips the tide</b> — on a rising tide the high card wins,
+      on a falling tide the <b>low card wins</b>. Time it right and a humble <b>2 sinks a King</b>.</p>
+    <div class="chips">
+      <div class="chip"><span>48</span>cards · 4 suits</div>
+      <div class="chip"><span>12</span>harbor rivals</div>
+      <div class="chip"><span>3</span>modes · medals</div>
+    </div>
+    <div class="modes">
+      <button class="mode" data-mode="campaign"><h3>⚓ Campaign</h3>
+        <p>Climb all 12 harbor rivals, from the dock cat to the Tide Queen. Trump suit changes every duel.</p></button>
+      <button class="mode" data-mode="quick"><h3>⚡ Quick Duel</h3>
+        <p>One duel against a rival near your level. Perfect for learning to ride the flip.</p></button>
+      <button class="mode" data-mode="extreme"><h3>🌊 Arus Ekstrem</h3>
+        <p>The tide flips <i>and</i> the trump suit rotates every trick. Only tide-readers survive.</p></button>
+    </div>
+    <div class="howto">
+      <div>▲ <b>Arus Naik</b> high card wins</div>
+      <div>▼ <b>Arus Surut</b> low card wins</div>
+      <div>⚓ <b>Anchor</b> locks the tide</div>
+      <div>⌨ keys <b>1–5</b> play a card</div>
+    </div>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="battle" class="screen">
+    <div class="hud">
+      <div class="fighter">
+        <div class="avatar" id="oppFace">🦊</div>
+        <div>
+          <div class="who" id="oppName">Rival</div>
+          <div class="sub" id="oppSub">RIVAL 1 / 12</div>
+          <div class="hpbar"><div class="hpfill" id="oppHpFill"></div></div>
+        </div>
+        <div class="hpnum" id="oppHpNum">20</div>
+      </div>
+      <div class="scorebox">
+        <div class="lbl">TRICKS WON</div>
+        <div class="big" id="trickScore">0 — 0</div>
+        <div class="lbl" id="trumpLbl">TRUMP 🌊 OMBAK +3</div>
+      </div>
+      <div class="fighter">
+        <div class="avatar">🧭</div>
+        <div>
+          <div class="who">You, Tide-Reader</div>
+          <div class="sub" id="modeLbl">CAMPAIGN</div>
+          <div class="hpbar"><div class="hpfill" id="myHpFill"></div></div>
+        </div>
+        <div class="hpnum" id="myHpNum">24</div>
+      </div>
+    </div>
+
+    <div id="table">
+      <div class="opp-hand" id="oppHand"></div>
+      <div class="versus">
+        <div class="slot" id="oppSlot"></div>
+        <div id="tide">
+          <div class="tname" id="tideName">▲ ARUS NAIK</div>
+          <div class="trule" id="tideRule">Rising tide — the HIGHER card wins this trick</div>
+          <div class="tnext" id="tideNext">after this trick the tide FLIPS ▼</div>
+        </div>
+        <div class="slot empty" id="mySlot"></div>
+      </div>
+      <div id="log">Pick a card from your hand.</div>
+    </div>
+
+    <div id="hand"></div>
+    <div class="actions">
+      <button class="btn small ghost" id="anchorBtn">⚓ Anchor tide (2)</button>
+      <button class="btn small ghost" id="redrawBtn">↻ Redraw hand (1)</button>
+      <button class="btn small ghost" id="quitBtn">✕ Quit duel</button>
+      <span class="hint">Green WIN tags beat the rival's card under the current tide · trump suit counts +3</span>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="end" class="screen">
+    <div class="medal" id="endMedal">🏆</div>
+    <h2 id="endTitle">The tide is yours!</h2>
+    <p class="story" id="endStory"></p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="stTricks">0</div><div class="l">TRICKS WON</div></div>
+      <div class="stat"><div class="n" id="stSink">—</div><div class="l">BIGGEST SINK</div></div>
+      <div class="stat"><div class="n" id="stHp">0</div><div class="l">HULL LEFT</div></div>
+      <div class="stat"><div class="n" id="stMedal">—</div><div class="l">MEDAL</div></div>
+    </div>
+    <div id="rivals"></div>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn" id="nextBtn">Next rival →</button>
+      <button class="btn ghost" id="againBtn">Rematch</button>
+      <button class="btn ghost" id="homeBtn">Title screen</button>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* SENJA ARUS — an original tide-flipping card duel.
+   Twist: after every trick the tide flips. Rising tide = high card wins,
+   falling tide = low card wins, so timing beats raw strength. */
+const SUITS = [
+  { id:"ombak", name:"Ombak", icon:"🌊" },
+  { id:"bara",  name:"Bara",  icon:"🔥" },
+  { id:"daun",  name:"Daun",  icon:"🍃" },
+  { id:"petir", name:"Petir", icon:"⚡" },
+];
+const RIVALS = [
+  { name:"Kucing Dermaga", face:"🐱", hp:16, skill:.15, quip:"the dock cat" },
+  { name:"Nelayan Bimo",   face:"🎣", hp:18, skill:.25, quip:"nets before dawn" },
+  { name:"Sari Penjual Ikan", face:"🐟", hp:19, skill:.32, quip:"haggling champion" },
+  { name:"Kapten Rudi",    face:"🦜", hp:20, skill:.40, quip:"one parrot, no mercy" },
+  { name:"Mak Lampir Laut",face:"🦑", hp:21, skill:.48, quip:"keeper of the lighthouse" },
+  { name:"Bajak Senja",    face:"🏴‍☠️", hp:22, skill:.55, quip:"sails only at dusk" },
+  { name:"Dewi Ombak",     face:"🧜‍♀️", hp:23, skill:.62, quip:"half tide, half trouble" },
+  { name:"Raja Karang",    face:"🦀", hp:24, skill:.68, quip:"armor of old coral" },
+  { name:"Naga Muara",     face:"🐉", hp:25, skill:.74, quip:"the estuary dragon" },
+  { name:"Hantu Pelabuhan",face:"👻", hp:26, skill:.80, quip:"still waiting for his ship" },
+  { name:"Laksamana Bulan",face:"🌙", hp:27, skill:.86, quip:"reads the moon like a chart" },
+  { name:"Ratu Pasang",    face:"👑", hp:30, skill:.92, quip:"the Tide Queen herself" },
+];
+const $ = id => document.getElementById(id);
+let seed = 20261218;
+function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+let G = null; // game state
+function freshDeck(){
+  const d = [];
+  for (const s of SUITS) for (let v=1; v<=12; v++) d.push({ suit:s.id, v });
+  return shuffle(d);
+}
+function suitOf(c){ return SUITS.find(s => s.id === c.suit); }
+function eff(c){ return c.v + (c.suit === G.trump ? 3 : 0); }
+function beats(mine, theirs){ // under the current tide
+  const a = eff(mine), b = eff(theirs);
+  return G.tide === "naik" ? a > b : a < b;
+}
+function cardHTML(c, opts = {}){
+  const s = suitOf(c), trump = c.suit === G.trump;
+  return `<div class="card ${trump ? "trump" : ""}" ${opts.attrs || ""}>
+    <div class="corner s-${c.suit}">${c.v}</div>
+    ${trump ? `<div class="eff">★ ${eff(c)}</div>` : ""}
+    <div class="val s-${c.suit}">${c.v}</div>
+    <div class="suit">${s.icon}</div>
+    <div class="sname">${s.name}${trump ? " · trump" : ""}</div>
+    <div class="corner br s-${c.suit}">${c.v}</div>
+    ${opts.key ? `<div class="key">${opts.key}</div>` : ""}
+    ${opts.win ? `<div class="wintag">✓ WINS NOW</div>` : ""}
+  </div>`;
+}
+function backHTML(mini){
+  return `<div class="card back ${mini ? "mini" : ""}"><div class="suit">🌅</div></div>`;
+}
+function show(id){
+  for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === id);
+}
+function beep(freq, ms){
+  try{
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.type = "triangle";
+    g.gain.setValueAtTime(.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + ms/1000);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + ms/1000);
+  }catch(e){ /* sound is a garnish, never a blocker */ }
+}
+
+function startDuel(mode, rivalIdx){
+  seed = (Date.now() % 2147483647) || 7;
+  const rival = RIVALS[rivalIdx];
+  G = {
+    mode, rivalIdx, rival,
+    deck: freshDeck(), hand: [], oppHandCount: 5,
+    myHp: 24, myMax: 24, oppHp: rival.hp, oppMax: rival.hp,
+    tide: "naik", trump: SUITS[rivalIdx % 4].id,
+    oppCard: null, myCard: null, busy: false,
+    anchors: 2, anchorArmed: false, redraws: 1,
+    tricksWon: 0, tricksLost: 0, bestSink: null, trickNo: 0,
+  };
+  for (let i=0;i<5;i++) G.hand.push(G.deck.pop());
+  oppCommit();
+  show("battle");
+  log(`<b>${rival.name}</b> (${rival.quip}) plays first. Read the tide, then answer.`);
+  render();
+}
+function oppCommit(){
+  // The rival commits a card face-up: stronger play as skill rises.
+  const pool = [];
+  for (let i=0;i<5;i++) pool.push(G.deck.pop());
+  pool.sort((a,b) => G.tide === "naik" ? eff(b)-eff(a) : eff(a)-eff(b));
+  const pick = rnd() < G.rival.skill ? pool[0] : pool[Math.floor(rnd()*pool.length)];
+  G.oppCard = pick;
+  G.deck.push(...pool.filter(c => c !== pick));
+  shuffle(G.deck);
+}
+function log(html){ $("log").innerHTML = html; }
+
+function render(){
+  const r = G.rival;
+  $("oppFace").textContent = r.face;
+  $("oppName").textContent = r.name;
+  $("oppSub").textContent = `RIVAL ${G.rivalIdx+1} / 12 · ${r.quip.toUpperCase()}`;
+  $("modeLbl").textContent = G.mode === "extreme" ? "ARUS EKSTREM" : G.mode === "quick" ? "QUICK DUEL" : "CAMPAIGN";
+  $("trickScore").textContent = `${G.tricksWon} — ${G.tricksLost}`;
+  const ts = SUITS.find(s => s.id === G.trump);
+  $("trumpLbl").textContent = `TRUMP ${ts.icon} ${ts.name.toUpperCase()} +3`;
+  for (const [fill,num,hp,max] of [["oppHpFill","oppHpNum",G.oppHp,G.oppMax],["myHpFill","myHpNum",G.myHp,G.myMax]]){
+    $(fill).style.width = Math.max(0, hp/max*100) + "%";
+    $(fill).classList.toggle("low", hp/max < .32);
+    $(num).textContent = Math.max(0, hp);
+  }
+  $("oppHand").innerHTML = backHTML(true).repeat(4);
+  $("oppSlot").innerHTML = G.oppCard ? cardHTML(G.oppCard) + `<div class="cap">${r.name.split(" ")[0].toUpperCase()} PLAYS</div>` : "";
+  $("oppSlot").classList.remove("empty");
+  $("mySlot").classList.toggle("empty", !G.myCard);
+  $("mySlot").innerHTML = (G.myCard ? cardHTML(G.myCard)
+    : `<div class="card"><div class="suit">?</div><div class="sname">your answer</div></div>`)
+    + `<div class="cap">YOU ANSWER</div>`;
+  const naik = G.tide === "naik";
+  $("tide").classList.toggle("surut", !naik);
+  $("tideName").textContent = naik ? "▲ ARUS NAIK" : "▼ ARUS SURUT";
+  $("tideRule").textContent = naik
+    ? "Rising tide — the HIGHER card wins this trick"
+    : "Falling tide — the LOWER card wins this trick";
+  $("tideNext").textContent = G.anchorArmed
+    ? "⚓ ANCHORED — the tide will NOT flip"
+    : `after this trick the tide FLIPS ${naik ? "▼" : "▲"}`;
+  $("hand").innerHTML = G.hand.map((c,i) =>
+    cardHTML(c, { key:i+1, win: G.oppCard && beats(c, G.oppCard), attrs:`data-i="${i}" role="button" aria-label="play ${c.v} of ${suitOf(c).name}"` })
+  ).join("");
+  for (const el of $("hand").children) el.addEventListener("click", () => playCard(+el.dataset.i));
+  $("anchorBtn").textContent = `⚓ Anchor tide (${G.anchors})`;
+  $("anchorBtn").classList.toggle("armed", G.anchorArmed);
+  $("anchorBtn").disabled = G.anchors <= 0 || G.busy;
+  $("redrawBtn").textContent = `↻ Redraw hand (${G.redraws})`;
+  $("redrawBtn").disabled = G.redraws <= 0 || G.busy;
+}
+
+function playCard(i){
+  if (!G || G.busy || !G.hand[i]) return;
+  G.busy = true;
+  const mine = G.hand.splice(i, 1)[0];
+  G.myCard = mine;
+  G.trickNo++;
+  const a = eff(mine), b = eff(G.oppCard);
+  const iWin = beats(mine, G.oppCard), tie = a === b;
+  const diff = Math.abs(a - b);
+  let dmg = 2 + Math.floor(diff / 3);
+  if (tie){
+    G.myHp -= 1; G.oppHp -= 1;
+    log(`<b>${a} meets ${b}</b> — the waves cancel out. Both hulls take 1.`);
+    beep(220, 220);
+  } else if (iWin){
+    G.oppHp -= dmg; G.tricksWon++;
+    if (G.tide === "surut" && (!G.bestSink || diff > G.bestSink.diff))
+      G.bestSink = { mine: mine.v, theirs: G.oppCard.v, diff };
+    log(`Your <b>${mine.v} ${suitOf(mine).icon}</b> ${G.tide === "surut" ? "slips under" : "crests over"} ` +
+        `<b>${G.oppCard.v} ${suitOf(G.oppCard).icon}</b> — ${dmg} damage to ${G.rival.name}!`);
+    beep(660, 180); setTimeout(() => beep(880, 200), 120);
+  } else {
+    G.myHp -= dmg; G.tricksLost++;
+    log(`<b>${G.oppCard.v} ${suitOf(G.oppCard).icon}</b> rides the ${G.tide === "naik" ? "rising" : "falling"} tide ` +
+        `past your <b>${mine.v}</b> — you take ${dmg}.`);
+    beep(180, 260);
+  }
+  render();
+  setTimeout(() => {
+    if (G.oppHp <= 0) return endDuel(true);
+    if (G.myHp <= 0) return endDuel(false);
+    // THE TWIST: the tide flips after every trick (unless anchored).
+    if (G.anchorArmed){ G.anchorArmed = false; }
+    else G.tide = G.tide === "naik" ? "surut" : "naik";
+    if (G.mode === "extreme"){
+      const idx = SUITS.findIndex(s => s.id === G.trump);
+      G.trump = SUITS[(idx + 1) % 4].id;
+    }
+    if (G.deck.length < 8) G.deck = freshDeck();
+    while (G.hand.length < 5) G.hand.push(G.deck.pop());
+    G.myCard = null;
+    oppCommit();
+    G.busy = false;
+    log(G.tide === "naik"
+      ? `The tide turns <b>▲ NAIK</b> — now the <b>high</b> card wins. ${G.rival.name} shows <b>${G.oppCard.v}</b>.`
+      : `The tide turns <b>▼ SURUT</b> — now the <b>low</b> card wins. ${G.rival.name} shows <b>${G.oppCard.v}</b>.`);
+    render();
+  }, 1150);
+}
+
+function progress(){
+  try { return JSON.parse(localStorage.getItem("senja-arus") || "{}"); } catch(e){ return {}; }
+}
+function saveProgress(p){ try { localStorage.setItem("senja-arus", JSON.stringify(p)); } catch(e){} }
+
+function endDuel(won){
+  const p = progress();
+  const medal = !won ? "—" : G.myHp >= 18 ? "🥇 Gold" : G.myHp >= 10 ? "🥈 Silver" : "🥉 Bronze";
+  if (won && G.mode !== "quick"){
+    p.cleared = Math.max(p.cleared || 0, G.rivalIdx + 1);
+    p.medals = p.medals || {}; p.medals[G.rivalIdx] = medal;
+    saveProgress(p);
+  }
+  $("endMedal").textContent = won ? (G.rivalIdx === 11 ? "👑" : "🏆") : "🌊";
+  $("endTitle").textContent = won
+    ? (G.rivalIdx === 11 ? "The Tide Queen bows!" : "The tide is yours!")
+    : "Swept out to sea…";
+  $("endStory").innerHTML = won
+    ? `You out-read <b>${G.rival.name}</b> in ${G.trickNo} tricks` +
+      (G.bestSink ? ` — best sink: your <b>${G.bestSink.mine}</b> dragged their <b>${G.bestSink.theirs}</b> under on a falling tide.` : ".")
+    : `<b>${G.rival.name}</b> read the flips better this time. Remember: on Arus Surut, save your Kings and play your 2s.`;
+  $("stTricks").textContent = `${G.tricksWon}–${G.tricksLost}`;
+  $("stSink").textContent = G.bestSink ? `${G.bestSink.mine} › ${G.bestSink.theirs}` : "—";
+  $("stHp").textContent = Math.max(0, G.myHp);
+  $("stMedal").textContent = medal;
+  const cleared = p.cleared || 0;
+  $("rivals").innerHTML = RIVALS.map((r,i) =>
+    `<div class="riv ${i < cleared ? "done" : ""} ${i === G.rivalIdx ? "now" : ""}">
+       <div class="face">${r.face}</div>${i+1}. ${r.name.split(" ")[0]}</div>`).join("");
+  $("nextBtn").style.display = won && G.rivalIdx < 11 ? "" : "none";
+  show("end");
+  beep(won ? 784 : 196, 420);
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => {
+  const mode = b.dataset.mode, p = progress();
+  const idx = mode === "quick" ? Math.min(11, (p.cleared || 0) + 2)
+            : Math.min(11, p.cleared || 0);
+  startDuel(mode, idx);
+}));
+$("anchorBtn").addEventListener("click", () => {
+  if (!G || G.busy || G.anchors <= 0) return;
+  G.anchorArmed = !G.anchorArmed;
+  if (G.anchorArmed) G.anchors--; else G.anchors++;
+  render();
+});
+$("redrawBtn").addEventListener("click", () => {
+  if (!G || G.busy || G.redraws <= 0) return;
+  G.redraws--;
+  G.deck.push(...G.hand); shuffle(G.deck);
+  G.hand = []; for (let i=0;i<5;i++) G.hand.push(G.deck.pop());
+  log("Fresh hand off the top of the deck. The tide does not wait.");
+  render();
+});
+$("quitBtn").addEventListener("click", () => show("title"));
+$("homeBtn").addEventListener("click", () => show("title"));
+$("againBtn").addEventListener("click", () => startDuel(G.mode, G.rivalIdx));
+$("nextBtn").addEventListener("click", () => startDuel(G.mode, Math.min(11, G.rivalIdx + 1)));
+document.addEventListener("keydown", e => {
+  if (!$("battle").classList.contains("on")) return;
+  if (e.key >= "1" && e.key <= "5") playCard(+e.key - 1);
+  else if (e.key.toLowerCase() === "a") $("anchorBtn").click();
+  else if (e.key.toLowerCase() === "r") $("redrawBtn").click();
+});
+
+/* title fan: a 2, a trump 9 and a King — the whole game in three cards */
+G = { trump: "ombak", tide: "surut" };
+$("fan").innerHTML =
+  cardHTML({ suit:"daun", v:2 }) + cardHTML({ suit:"ombak", v:9 }) + cardHTML({ suit:"bara", v:12 });
+
+/* deterministic screenshot states: ?shot=title|battle|win|loss */
+const shot = new URLSearchParams(location.search).get("shot");
+if (shot === "battle" || shot === "win" || shot === "loss"){
+  startDuel("campaign", 6);
+  seed = 424242; // fixed table for the camera
+  G.deck = freshDeck();
+  G.hand = [{suit:"daun",v:2},{suit:"ombak",v:9},{suit:"bara",v:12},{suit:"petir",v:5},{suit:"daun",v:7}];
+  G.oppCard = { suit:"bara", v:11 };
+  G.tide = "surut"; G.trump = "ombak";
+  G.myHp = 17; G.oppHp = 13; G.tricksWon = 4; G.tricksLost = 3; G.trickNo = 7;
+  log(`Falling tide: your little <b>2 🍃</b> can sink their <b>11 🔥</b>. That is the whole game.`);
+  render();
+  if (shot === "win"){ G.myHp = 15; G.oppHp = 0; G.tricksWon = 7; G.tricksLost = 4;
+    G.bestSink = { mine:2, theirs:11, diff:9 }; endDuel(true); }
+  if (shot === "loss"){ G.myHp = 0; G.oppHp = 9; G.tricksWon = 3; G.tricksLost = 7;
+    G.bestSink = { mine:3, theirs:10, diff:7 }; endDuel(false); }
+} else {
+  show("title");
+}
+</script>
+</body>
+</html>
